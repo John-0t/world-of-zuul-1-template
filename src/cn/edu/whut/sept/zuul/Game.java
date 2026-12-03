@@ -1,25 +1,22 @@
+package cn.edu.whut.sept.zuul;
+
 /**
- * 该类是“World-of-Zuul”应用程序的主类。
- * 《World of Zuul》是一款简单的文本冒险游戏。用户可以在一些房间组成的迷宫中探险。
- * 你们可以通过扩展该游戏的功能使它更有趣!.
- *
- * 如果想开始执行这个游戏，用户需要创建Game类的一个实例并调用“play”方法。
- *
- * Game类的实例将创建并初始化所有其他类:它创建所有房间，并将它们连接成迷宫；它创建解析器
- * 接收用户输入，并将用户输入转换成命令后开始运行游戏。
+ * 管理 World of Zuul 的房间地图、玩家位置和命令循环。
+ * 创建实例后，调用 {@link #play()} 开始游戏。
  *
  * @author  Michael Kölling and David J. Barnes
  * @version 1.0
  */
-package cn.edu.whut.sept.zuul;
-
 public class Game
 {
+    /** 读取并解析玩家输入的命令。 */
     private Parser parser;
+
+    /** 玩家当前所在的房间。 */
     private Room currentRoom;
 
     /**
-     * 创建游戏并初始化内部数据和解析器.
+     * 创建房间地图，设置起点并初始化命令解析器。
      */
     public Game()
     {
@@ -28,20 +25,20 @@ public class Game
     }
 
     /**
-     * 创建所有房间对象并连接其出口用以构建迷宫.
+     * 创建五个房间，连接各自的出口，并把玩家放在学校正门外。
      */
     private void createRooms()
     {
         Room outside, theater, pub, lab, office;
 
-        // create the rooms
+        // 先创建房间，再用这些对象连接出口。
         outside = new Room("outside the main entrance of the university");
         theater = new Room("in a lecture theater");
         pub = new Room("in the campus pub");
         lab = new Room("in a computing lab");
         office = new Room("in the computing admin office");
 
-        // initialise room exits
+        // 每次调用只设置一个方向，返回路径需要单独设置。
         outside.setExit("east", theater);
         outside.setExit("south", lab);
         outside.setExit("west", pub);
@@ -59,15 +56,13 @@ public class Game
     }
 
     /**
-     *  游戏主控循环，直到用户输入退出命令后结束整个程序.
+     * 显示欢迎信息，循环读取和执行命令，直到玩家输入有效的退出命令。
      */
     public void play()
     {
         printWelcome();
 
-        // Enter the main command loop.  Here we repeatedly read commands and
-        // execute them until the game is over.
-
+        // 命令处理的返回值决定是否结束循环。
         boolean finished = false;
         while (! finished) {
             Command command = parser.getCommand();
@@ -77,7 +72,7 @@ public class Game
     }
 
     /**
-     * 向用户输出欢迎信息.
+     * 显示欢迎语、帮助提示和起点房间的信息。
      */
     private void printWelcome()
     {
@@ -90,9 +85,10 @@ public class Game
     }
 
     /**
-     * 执行用户输入的游戏指令.
-     * @param command 待处理的游戏指令，由解析器从用户输入内容生成.
-     * @return 如果执行的是游戏结束指令，则返回true，否则返回false.
+     * 根据命令词执行帮助、移动或退出操作。遇到未知命令时给出提示。
+     *
+     * @param command 解析器生成的命令对象
+     * @return 游戏应结束时返回 {@code true}，其他情况返回 {@code false}
      */
     private boolean processCommand(Command command)
     {
@@ -120,8 +116,7 @@ public class Game
     // implementations of user commands:
 
     /**
-     * 执行help指令，在终端打印游戏帮助信息.
-     * 此处会输出游戏中用户可以输入的命令列表
+     * 执行 {@code help} 命令，在终端显示帮助信息和合法命令列表。
      */
     private void printHelp()
     {
@@ -133,8 +128,10 @@ public class Game
     }
 
     /**
-     * 执行go指令，向房间的指定方向出口移动，如果该出口连接了另一个房间，则会进入该房间，
-     * 否则打印输出错误提示信息.
+     * 执行 {@code go} 命令。找到指定方向的出口时进入相邻房间并显示其信息。
+     * 缺少方向或该方向没有出口时提示玩家，当前位置保持原样。
+     *
+     * @param command 移动命令，第二个词表示方向
      */
     private void goRoom(Command command)
     {
@@ -159,8 +156,10 @@ public class Game
     }
 
     /**
-     * 执行Quit指令，用户退出游戏。如果用户在命令中输入了其他参数，则进一步询问用户是否真的退出.
-     * @return 如果游戏需要退出则返回true，否则返回false.
+     * 检查 {@code quit} 命令是否带有额外参数。带参数时显示提示并继续游戏。
+     *
+     * @param command 待检查的退出命令
+     * @return 命令没有第二个词时返回 {@code true}，表示结束游戏
      */
     private boolean quit(Command command)
     {
