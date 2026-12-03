@@ -75,3 +75,22 @@ classDiagram
 1. `Game.play()` 调用 `Parser.getCommand()`。解析器把输入拆成 `go` 和 `east`，确认 `go` 是合法命令后，返回一个 `Command`。
 2. `Game.processCommand()` 读到命令词 `go`，调用 `goRoom()`。它通过当前房间的 `getExit("east")` 找到阶梯教室。
 3. `Game` 更新 `currentRoom`，再调用新房间的 `getLongDescription()`，打印房间描述和可走的出口。
+
+## 设计改进
+
+### 命令分派
+
+原版在 `CommandWords` 里维护合法命令列表，在 `Game.processCommand()` 里用多条 `if/else` 分支执行命令。添加一条命令时，需要同时改命令列表和分派逻辑，漏改其中一处就可能出现能识别但无法执行的命令。
+
+改进后，[CommandRegistry](src/cn/edu/whut/sept/zuul/CommandRegistry.java) 把命令词和对应的处理方法放在同一张注册表中。解析器通过 `CommandWords` 查询注册表，帮助列表也从注册表读取。游戏收到命令后，按命令词查找处理方法并执行。扩展时实现相应的处理方法，再在注册表中添加一项即可。
+
+### 验证
+
+先在原版上运行 [ZuulTests](test/cn/edu/whut/sept/zuul/ZuulTests.java)，再在改进后的版本运行同一组用例，两次均通过。测试覆盖房间出口、正常和未知命令的解析，以及缺少方向、出口不存在、移动后返回和退出等终端行为。
+
+在 Windows 的项目目录中，可用 JDK 21 运行这组测试。
+
+```cmd
+javac -encoding UTF-8 -d out -sourcepath src test\cn\edu\whut\sept\zuul\ZuulTests.java
+java -cp out cn.edu.whut.sept.zuul.ZuulTests
+```

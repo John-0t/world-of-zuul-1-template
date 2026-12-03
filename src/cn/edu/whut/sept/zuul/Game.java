@@ -85,32 +85,19 @@ public class Game
     }
 
     /**
-     * 根据命令词执行帮助、移动或退出操作。遇到未知命令时给出提示。
+     * 从注册表查找并执行对应的命令。遇到未知命令时给出提示。
      *
      * @param command 解析器生成的命令对象
      * @return 游戏应结束时返回 {@code true}，其他情况返回 {@code false}
      */
     private boolean processCommand(Command command)
     {
-        boolean wantToQuit = false;
-
-        if(command.isUnknown()) {
+        CommandRegistry.Handler handler = CommandRegistry.find(command.getCommandWord());
+        if (handler == null) {
             System.out.println("I don't know what you mean...");
             return false;
         }
-
-        String commandWord = command.getCommandWord();
-        if (commandWord.equals("help")) {
-            printHelp();
-        }
-        else if (commandWord.equals("go")) {
-            goRoom(command);
-        }
-        else if (commandWord.equals("quit")) {
-            wantToQuit = quit(command);
-        }
-        // else command not recognised.
-        return wantToQuit;
+        return handler.execute(this, command);
     }
 
     // implementations of user commands:
@@ -118,7 +105,7 @@ public class Game
     /**
      * 执行 {@code help} 命令，在终端显示帮助信息和合法命令列表。
      */
-    private void printHelp()
+    void printHelp()
     {
         System.out.println("You are lost. You are alone. You wander");
         System.out.println("around at the university.");
@@ -133,7 +120,7 @@ public class Game
      *
      * @param command 移动命令，第二个词表示方向
      */
-    private void goRoom(Command command)
+    void goRoom(Command command)
     {
         if(!command.hasSecondWord()) {
             // if there is no second word, we don't know where to go...
@@ -161,7 +148,7 @@ public class Game
      * @param command 待检查的退出命令
      * @return 命令没有第二个词时返回 {@code true}，表示结束游戏
      */
-    private boolean quit(Command command)
+    boolean quit(Command command)
     {
         if(command.hasSecondWord()) {
             System.out.println("Quit what?");
