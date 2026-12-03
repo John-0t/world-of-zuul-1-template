@@ -94,3 +94,13 @@ classDiagram
 javac -encoding UTF-8 -d out -sourcepath src test\cn\edu\whut\sept\zuul\ZuulTests.java
 java -cp out cn.edu.whut.sept.zuul.ZuulTests
 ```
+
+## 功能扩充
+
+### 房间物品与 look 命令
+
+新增 [Item](src/cn/edu/whut/sept/zuul/Item.java) 表示房间中的物品，记录名称、描述和以克为单位的重量。每个 `Room` 有自己的物品列表，可以存放任意数量的物品，并按放入顺序显示。
+
+新增的 `look` 命令通过命令注册表接入游戏。它显示当前房间的位置和出口，再列出每件物品的名称、描述和重量。学校正门外放有地图和访客指南，计算机实验室放有笔记本。没有物品的房间显示 `Items: none`。
+
+实测从起点输入 `look` 可以看到两件物品，向东进入阶梯教室后输入 `look` 会提示房间为空。新增的单元测试和命令行测试检查了多件物品的显示、房间之间的物品隔离，以及移动后查看正确房间。原有回归测试与新增测试均通过。

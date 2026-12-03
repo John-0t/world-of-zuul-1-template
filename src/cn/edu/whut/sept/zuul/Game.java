@@ -25,7 +25,7 @@ public class Game
     }
 
     /**
-     * 创建五个房间，连接各自的出口，并把玩家放在学校正门外。
+     * 创建五个房间并连接出口，放置物品后把玩家设在学校正门外。
      */
     private void createRooms()
     {
@@ -51,6 +51,10 @@ public class Game
         lab.setExit("east", office);
 
         office.setExit("west", lab);
+
+        outside.addItem(new Item("campus-map", "A folded map of the university", 25));
+        outside.addItem(new Item("visitor-guide", "A guide to the campus buildings", 120));
+        lab.addItem(new Item("notebook", "A notebook from the computing lab", 180));
 
         currentRoom = outside;  // start game outside
     }
@@ -112,6 +116,15 @@ public class Game
         System.out.println();
         System.out.println("Your command words are:");
         parser.showCommands();
+    }
+
+    /**
+     * 执行 {@code look} 命令，查看当前房间、可走的出口和房间里的物品。
+     */
+    void look()
+    {
+        System.out.println(currentRoom.getLongDescription());
+        System.out.println(currentRoom.getItemsDescription());
     }
 
     /**

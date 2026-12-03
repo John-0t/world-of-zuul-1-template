@@ -36,7 +36,7 @@ final class CommandRegistry {
     }
 
     /**
-     * 为每个命令注册一项处理逻辑。移动和帮助执行后继续游戏，退出命令根据参数决定结果。
+     * 为每个命令注册一项处理逻辑。普通命令执行后继续游戏，退出命令根据参数决定结果。
      *
      * @return 不可修改的命令映射
      */
@@ -49,6 +49,10 @@ final class CommandRegistry {
         handlers.put("quit", Game::quit);
         handlers.put("help", (game, command) -> {
             game.printHelp();
+            return false;
+        });
+        handlers.put("look", (game, command) -> {
+            game.look();
             return false;
         });
         return Collections.unmodifiableMap(handlers);

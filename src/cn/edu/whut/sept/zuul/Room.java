@@ -1,10 +1,13 @@
 package cn.edu.whut.sept.zuul;
 
-import java.util.Set;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /**
- * 表示地图中的一个房间，保存位置描述和通往其他房间的出口。
+ * 表示地图中的一个房间，保存位置描述、出口和房间里的物品。
  */
 public class Room
 {
@@ -13,6 +16,9 @@ public class Room
 
     /** 以方向为键、以相邻房间为值的出口映射。 */
     private HashMap<String, Room> exits;
+
+    /** 这间房间中的物品，按放入顺序保存。 */
+    private final List<Item> items = new ArrayList<>();
 
     /**
      * 创建一个带有位置描述的房间，初始出口为空。
@@ -54,6 +60,35 @@ public class Room
     public String getLongDescription()
     {
         return "You are " + description + ".\n" + getExitString();
+    }
+
+    /**
+     * 将一件物品放入此房间。
+     *
+     * @param item 要放入的物品
+     * @throws NullPointerException 传入的物品为空引用
+     */
+    public void addItem(Item item)
+    {
+        items.add(Objects.requireNonNull(item, "item"));
+    }
+
+    /**
+     * 按放入顺序列出此房间的物品。
+     *
+     * @return 包含各件物品的名称、描述及重量的列表，房间为空时显示 {@code Items: none}
+     */
+    public String getItemsDescription()
+    {
+        if (items.isEmpty()) {
+            return "Items: none";
+        }
+
+        StringBuilder description = new StringBuilder("Items:");
+        for (Item item : items) {
+            description.append("\n- ").append(item.formatForDisplay());
+        }
+        return description.toString();
     }
 
     /**

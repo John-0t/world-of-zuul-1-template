@@ -23,8 +23,10 @@ public final class ZuulTests {
     public static void main(String[] args) {
         roomConnectsOnlyConfiguredExits();
         roomDescribesItsLocationAndExits();
+        roomKeepsItsOwnItemsInOrder();
         parserReadsValidAndInvalidCommands();
         gameHandlesAnEntireSession();
+        lookShowsItemsInTheCurrentRoom();
         System.out.println("Zuul tests passed.");
     }
 
@@ -55,6 +57,21 @@ public final class ZuulTests {
         expect(exits.startsWith("Exits:"), "房间详述应列出出口");
         List<String> directions = List.of(exits.substring("Exits:".length()).trim().split("\\s+"));
         expect(directions.containsAll(List.of("east", "south")), "房间详述应包含两个已设置的方向");
+    }
+
+    private static void roomKeepsItsOwnItemsInOrder() {
+        Room hall = new Room("in the hall");
+        Room library = new Room("in the library");
+
+        expectEquals("Items: none", hall.getItemsDescription(), "新房间应为空");
+        hall.addItem(new Item("map", "A fold-out map", 25));
+        hall.addItem(new Item("guide", "A visitor guide", 120));
+        library.addItem(new Item("book", "A library book", 350));
+
+        expectEquals(List.of("Items:", "- map: A fold-out map (25 g)", "- guide: A visitor guide (120 g)"),
+                hall.getItemsDescription().lines().toList(), "大厅应按放入顺序列出每件物品的描述和重量");
+        expectEquals(List.of("Items:", "- book: A library book (350 g)"),
+                library.getItemsDescription().lines().toList(), "图书馆只能列出自己的物品");
     }
 
     private static void parserReadsValidAndInvalidCommands() {
@@ -102,6 +119,22 @@ public final class ZuulTests {
                 .orElseThrow(() -> new AssertionError("帮助应显示命令列表"));
         expect(List.of(commandList.trim().split("\\s+")).containsAll(List.of("go", "quit", "help")),
                 "帮助应列出基础命令");
+    }
+
+    private static void lookShowsItemsInTheCurrentRoom() {
+        String input = "help\nlook\ngo east\nlook\ngo west\ngo south\nlook\nquit\n";
+        String output = runInTerminal(input, () -> new Game().play());
+        String[] turns = output.split("(?m)^> ");
+
+        expectEquals(9, turns.length, "每个命令应有一段独立输出");
+        expect(List.of(turns[1].split("\\s+")).contains("look"), "帮助应列出 look");
+        expectInOrder(turns[2], "You are outside the main entrance of the university.",
+                "Exits:", "Items:", "- campus-map:", "(25 g)", "- visitor-guide:", "(120 g)");
+        expect(!turns[3].contains("Items:"), "移动命令应继续只显示位置和出口");
+        expectEquals(List.of("You are in a lecture theater.", "Exits: west", "Items: none"),
+                turns[4].lines().toList(), "空教室应显示位置和出口，并说明没有物品");
+        expectInOrder(turns[7], "You are in a computing lab.", "Exits:", "Items:", "- notebook:", "(180 g)");
+        expect(!turns[7].contains("campus-map"), "进入实验室后只能看到当前房间的物品");
     }
 
     private static String runInTerminal(String input, Runnable run) {
