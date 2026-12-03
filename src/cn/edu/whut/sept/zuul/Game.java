@@ -2,6 +2,8 @@ package cn.edu.whut.sept.zuul;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
+import java.util.Random;
 
 /**
  * 管理 World of Zuul 的房间地图、玩家位置和命令循环。
@@ -31,7 +33,7 @@ public class Game
     }
 
     /**
-     * 创建五个房间并连接出口，放置物品后把玩家设在学校正门外。
+     * 创建普通房间和传送房间，连接出口并放置物品，玩家从学校正门外出发。
      */
     private void createRooms()
     {
@@ -43,11 +45,13 @@ public class Game
         pub = new Room("in the campus pub");
         lab = new Room("in a computing lab");
         office = new Room("in the computing admin office");
+        Room portal = new TeleportRoom("in a portal room", List.of(theater, pub, lab, office), new Random());
 
         // 每次调用只设置一个方向，返回路径需要单独设置。
         outside.setExit("east", theater);
         outside.setExit("south", lab);
         outside.setExit("west", pub);
+        outside.setExit("up", portal);
 
         theater.setExit("west", outside);
 
@@ -134,7 +138,7 @@ public class Game
     }
 
     /**
-     * 执行 {@code go} 命令。找到指定方向的出口时进入相邻房间并显示其信息。
+     * 执行 {@code go} 命令。找到指定方向的出口时进入该房间并显示实际落点。
      * 缺少方向或该方向没有出口时提示玩家，当前位置保持原样。
      *
      * @param command 移动命令，第二个词表示方向
@@ -156,8 +160,12 @@ public class Game
             System.out.println("There is no door!");
         }
         else {
+            Room destination = nextRoom.resolveArrival();
             roomHistory.push(currentRoom);
-            currentRoom = nextRoom;
+            if (destination != nextRoom) {
+                System.out.println("You enter a portal room and are sent to another room.");
+            }
+            currentRoom = destination;
             System.out.println(currentRoom.getLongDescription());
         }
     }

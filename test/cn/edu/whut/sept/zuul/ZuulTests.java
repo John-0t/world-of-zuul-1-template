@@ -7,6 +7,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
+import java.util.random.RandomGenerator;
 
 /**
  * 使用 JDK 直接运行的测试入口。任一用例失败时抛出 {@link AssertionError}。
@@ -28,6 +29,9 @@ public final class ZuulTests {
         gameHandlesAnEntireSession();
         lookShowsItemsInTheCurrentRoom();
         backRetracesOnlySuccessfulMoves();
+        teleportSelectsConfiguredDestinations();
+        teleportRejectsAnEmptyDestinationList();
+        gameMovesThroughThePortalAsOneStep();
         System.out.println("Zuul tests passed.");
     }
 
@@ -157,6 +161,66 @@ public final class ZuulTests {
         expectInOrder(turns[9], "You are in a computing lab.", "Exits:");
         expectInOrder(turns[10], "You are outside the main entrance of the university.", "Exits:");
         expectEquals("There is no previous room.", turns[11].strip(), "退到起点后应已用完成功移动的记录");
+    }
+
+    private static void teleportSelectsConfiguredDestinations() {
+        Room theater = new Room("in a lecture theater");
+        Room pub = new Room("in the campus pub");
+        Room lab = new Room("in a computing lab");
+        Room office = new Room("in the computing admin office");
+        List<Room> destinations = List.of(theater, pub, lab, office);
+        RandomGenerator random = new RandomGenerator() {
+            private final int[] selections = {2, 0, 3, 1};
+            private int nextSelection;
+
+            @Override
+            public int nextInt(int bound) {
+                expectEquals(destinations.size(), bound, "随机范围应覆盖候选房间");
+                return selections[nextSelection++];
+            }
+
+            @Override
+            public long nextLong() {
+                throw new AssertionError("传送应使用候选数量作为随机索引的上限");
+            }
+        };
+        Room portal = new TeleportRoom("in a portal room", destinations, random);
+
+        expectEquals(lab, portal.resolveArrival(), "第一次传送应到实验室");
+        expectEquals(theater, portal.resolveArrival(), "第二次传送应到阶梯教室");
+        expectEquals(office, portal.resolveArrival(), "第三次传送应到管理办公室");
+        expectEquals(pub, portal.resolveArrival(), "第四次传送应到校园酒吧");
+        expectEquals(lab, lab.resolveArrival(), "普通房间的到达位置应是该房间");
+    }
+
+    private static void teleportRejectsAnEmptyDestinationList() {
+        try {
+            new TeleportRoom("in a portal room", List.of(), RandomGenerator.getDefault());
+        } catch (IllegalArgumentException expected) {
+            return;
+        }
+        throw new AssertionError("传送房间应至少有一个目标");
+    }
+
+    private static void gameMovesThroughThePortalAsOneStep() {
+        String input = "go up\nlook\nback\nback\nquit\n";
+        String output = runInTerminal(input, () -> new Game().play());
+        String[] turns = output.split("(?m)^> ");
+        List<String> move = turns[1].lines().toList();
+        List<String> look = turns[2].lines().toList();
+        List<String> destinations = List.of(
+                "You are in a lecture theater.",
+                "You are in the campus pub.",
+                "You are in a computing lab.",
+                "You are in the computing admin office.");
+
+        expectEquals("You enter a portal room and are sent to another room.", move.getFirst(), "传送提示");
+        expect(destinations.contains(move.get(1)), "传送应到达四个普通候选房间之一");
+        expect(move.get(2).startsWith("Exits:"), "移动后应显示目标房间的出口");
+        expectEquals(move.get(1), look.getFirst(), "look 应显示传送后的房间");
+        expectEquals(move.get(2), look.get(1), "look 应显示传送后的出口");
+        expectInOrder(turns[3], "You are outside the main entrance of the university.", "Exits:");
+        expectEquals("There is no previous room.", turns[4].strip(), "一次传送只能占用一步移动记录");
     }
 
     private static String runInTerminal(String input, Runnable run) {

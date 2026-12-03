@@ -116,6 +116,16 @@ public class Room
     {
         return exits.get(direction);
     }
+
+    /**
+     * 确定玩家进入本房间后的实际落点。普通房间的落点就是它自身。
+     *
+     * @return 玩家移动后实际到达的房间
+     */
+    Room resolveArrival()
+    {
+        return this;
+    }
 }
 
 
