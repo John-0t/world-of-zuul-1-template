@@ -27,6 +27,7 @@ public final class ZuulTests {
         parserReadsValidAndInvalidCommands();
         gameHandlesAnEntireSession();
         lookShowsItemsInTheCurrentRoom();
+        backRetracesOnlySuccessfulMoves();
         System.out.println("Zuul tests passed.");
     }
 
@@ -135,6 +136,27 @@ public final class ZuulTests {
                 turns[4].lines().toList(), "空教室应显示位置和出口，并说明没有物品");
         expectInOrder(turns[7], "You are in a computing lab.", "Exits:", "Items:", "- notebook:", "(180 g)");
         expect(!turns[7].contains("campus-map"), "进入实验室后只能看到当前房间的物品");
+    }
+
+    private static void backRetracesOnlySuccessfulMoves() {
+        String input = String.join("\n",
+                "help", "back", "go south", "go east", "go east", "go",
+                "back extra", "look", "back", "back", "back", "quit") + "\n";
+        String output = runInTerminal(input, () -> new Game().play());
+        String[] turns = output.split("(?m)^> ");
+
+        expectEquals(13, turns.length, "每个命令应有一段独立输出");
+        expect(List.of(turns[1].split("\\s+")).contains("back"), "帮助应列出 back");
+        expectEquals("There is no previous room.", turns[2].strip(), "刚开始游戏时没有返回记录");
+        expectInOrder(turns[3], "You are in a computing lab.", "Exits:");
+        expectInOrder(turns[4], "You are in the computing admin office.", "Exits:");
+        expectEquals("There is no door!", turns[5].strip(), "办公室没有东侧出口");
+        expectEquals("Go where?", turns[6].strip(), "缺少方向时应提示玩家");
+        expectEquals("Back takes no arguments.", turns[7].strip(), "带参数的 back 应提示玩家");
+        expectInOrder(turns[8], "You are in the computing admin office.", "Exits:");
+        expectInOrder(turns[9], "You are in a computing lab.", "Exits:");
+        expectInOrder(turns[10], "You are outside the main entrance of the university.", "Exits:");
+        expectEquals("There is no previous room.", turns[11].strip(), "退到起点后应已用完成功移动的记录");
     }
 
     private static String runInTerminal(String input, Runnable run) {

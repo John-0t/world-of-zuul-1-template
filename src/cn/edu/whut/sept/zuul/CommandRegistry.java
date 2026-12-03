@@ -55,6 +55,10 @@ final class CommandRegistry {
             game.look();
             return false;
         });
+        handlers.put("back", (game, command) -> {
+            game.back(command);
+            return false;
+        });
         return Collections.unmodifiableMap(handlers);
     }
 

@@ -1,5 +1,8 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+
 /**
  * 管理 World of Zuul 的房间地图、玩家位置和命令循环。
  * 创建实例后，调用 {@link #play()} 开始游戏。
@@ -14,6 +17,9 @@ public class Game
 
     /** 玩家当前所在的房间。 */
     private Room currentRoom;
+
+    /** 已成功离开的房间，最近离开的一间位于栈顶。 */
+    private final Deque<Room> roomHistory = new ArrayDeque<>();
 
     /**
      * 创建房间地图，设置起点并初始化命令解析器。
@@ -150,9 +156,32 @@ public class Game
             System.out.println("There is no door!");
         }
         else {
+            roomHistory.push(currentRoom);
             currentRoom = nextRoom;
             System.out.println(currentRoom.getLongDescription());
         }
+    }
+
+    /**
+     * 执行 {@code back} 命令，返回最近离开的房间，并从历史记录中取走这一步。
+     *
+     * @param command 返回命令，应当没有第二个词
+     */
+    void back(Command command)
+    {
+        if (command.hasSecondWord()) {
+            System.out.println("Back takes no arguments.");
+            return;
+        }
+
+        Room previousRoom = roomHistory.pollFirst();
+        if (previousRoom == null) {
+            System.out.println("There is no previous room.");
+            return;
+        }
+
+        currentRoom = previousRoom;
+        System.out.println(currentRoom.getLongDescription());
     }
 
     /**
