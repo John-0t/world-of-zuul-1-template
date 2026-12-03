@@ -4,6 +4,8 @@
 
 World of Zuul 是一个 Java 命令行探险游戏。原版在程序启动时创建五个房间，玩家从学校正门外出发，可以输入 `go` 移动、`help` 查看帮助、`quit` 退出游戏。源码位于 `cn.edu.whut.sept.zuul` 包内，共有六个类。
 
+本节的类图和职责说明依据模板提交 `9c68839`。
+
 ### UML 类图
 
 ```mermaid
@@ -84,16 +86,9 @@ classDiagram
 
 改进后，[CommandRegistry](src/cn/edu/whut/sept/zuul/CommandRegistry.java) 把命令词和对应的处理方法放在同一张注册表中。解析器通过 `CommandWords` 查询注册表，帮助列表也从注册表读取。游戏收到命令后，按命令词查找处理方法并执行。扩展时实现相应的处理方法，再在注册表中添加一项即可。
 
-### 验证
+### 重构验证
 
-先在原版上运行 [ZuulTests](test/cn/edu/whut/sept/zuul/ZuulTests.java)，再在改进后的版本运行同一组用例，两次均通过。测试覆盖房间出口、正常和未知命令的解析，以及缺少方向、出口不存在、移动后返回和退出等终端行为。
-
-在 Windows 的项目目录中，可用 JDK 21 运行这组测试。
-
-```cmd
-javac -encoding UTF-8 -d out -sourcepath src test\cn\edu\whut\sept\zuul\ZuulTests.java
-java -cp out cn.edu.whut.sept.zuul.ZuulTests
-```
+重构前先在原版上运行四个基线测试，重构后运行同一组用例，两次均通过。测试覆盖房间出口、正常和未知命令的解析，以及缺少方向、出口不存在、移动后返回和退出等终端行为。
 
 ## 功能扩充
 
@@ -118,3 +113,43 @@ java -cp out cn.edu.whut.sept.zuul.ZuulTests
 普通房间的落点是自身，传送房间则从候选列表选出落点。移动时只把出发房间记录一次，因此传送结束后可以用 `look` 查看实际所在的房间，也可以用一次 `back` 返回校门。
 
 单元测试使用可控的随机数逐一验证四个候选落点，并检查空候选列表会被拒绝。命令行测试验证了传送提示、落点范围、`look` 的位置和 `back` 的返回行为。新增测试和原有回归测试均通过。
+
+## 运行与测试
+
+在安装了 JDK 21 的 Windows 电脑上，打开命令提示符，在项目根目录执行下面两条命令。
+
+```cmd
+javac -encoding UTF-8 -d out -sourcepath src src\cn\edu\whut\sept\zuul\Main.java
+java -cp out cn.edu.whut.sept.zuul.Main
+```
+
+游戏从学校正门外开始。看到提示符 `>` 后，可以按表中的顺序试玩。
+
+| 操作 | 预期结果 |
+| --- | --- |
+| 输入 `help`，再输入 `look` | 帮助列出可用命令。查看校门时能看到校园地图（25 克）和访客指南（120 克）。 |
+| 依次输入 `go south`、`go east`、`back`、`back` | 从校门经过计算机实验室到管理办公室，再沿原路退回校门。 |
+| 在校门输入 `go up`，再输入 `look`、`back` | 随机到达四个候选房间之一。可查看落点的房间和物品，再用一次 `back` 返回校门。 |
+| 输入 `quit` | 退出游戏。 |
+
+退出游戏后，在同一命令提示符运行自动测试。
+
+```cmd
+javac -encoding UTF-8 -d out -sourcepath src test\cn\edu\whut\sept\zuul\ZuulTests.java
+java -cp out cn.edu.whut.sept.zuul.ZuulTests
+```
+
+从提交 `c1a97ed` 的源码在独立目录重新编译，以上试玩路线和 [ZuulTests](test/cn/edu/whut/sept/zuul/ZuulTests.java) 中的 10 个测试用例都通过，测试程序输出 `Zuul tests passed.`。
+
+## 开发记录
+
+Git 实训平台的 7 项实验共 26 关，页面显示全部完成。游戏项目从个人 Fork 克隆到本地。先运行原版，再按实际开发进度分别提交和推送。
+
+| 提交 | 本批内容 |
+| --- | --- |
+| `539b45e` | 记录原版的类图和代码结构。 |
+| `4469412` | 给原版六个类补中文 Javadoc，新增包说明。 |
+| `2f60b52` | 重构命令分派，加入回归测试。 |
+| `d63798e` | 添加房间物品、`look` 命令和对应测试。 |
+| `9652234` | 添加可连续返回的 `back` 命令和对应测试。 |
+| `c1a97ed` | 添加随机传送房间和对应测试。 |
